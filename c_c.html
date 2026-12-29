@@ -1,0 +1,2386 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C關鍵字知否 - C語言關鍵字互動競賽系統</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- QRCode.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            950: '#020617',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: radial-gradient(circle at top right, #1e1b4b 0%, #0f172a 45%, #020617 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.55);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        .qr-wrapper canvas, .qr-wrapper img {
+            margin: 0 auto;
+            border-radius: 0.75rem;
+            display: block;
+            max-width: 100%;
+            height: auto !important;
+        }
+        .code-block {
+            background: #0b1120;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 18px rgba(34, 211, 238, 0.2); }
+            50% { box-shadow: 0 0 30px rgba(34, 211, 238, 0.45); }
+        }
+        .keyword-glow {
+            animation: pulseGlow 2.8s infinite ease-in-out;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- ==================== 固定左上角：取消取名按鈕（僅在命名視窗開啟時顯示） ==================== -->
+    <button id="btn-cancel-naming" onclick="cancelNamingFlow()"
+        class="hidden fixed top-4 left-4 z-[100] flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-bold shadow-lg shadow-rose-900/50 border border-rose-400/40 transition-all">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+        </svg>
+        <span>取消取名</span>
+    </button>
+
+    <!-- ==================== 頂部導覽列 ==================== -->
+    <header class="sticky top-0 z-40 glass-card border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 font-mono font-extrabold text-slate-950 text-lg">
+                        C;
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-2">
+                            C關鍵字知否
+                            <span id="sync-status-dot" title="連線狀態" class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        </h1>
+                        <p class="text-[11px] text-cyan-300/80 font-medium hidden sm:block">C Language Keyword Interactive Arena</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <button onclick="navigateTo('home')" data-nav="home" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+                        首頁 / QR
+                    </button>
+                    <button onclick="navigateTo('solo')" data-nav="solo" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+                        單人練習
+                    </button>
+                    <button onclick="navigateTo('multiplayer')" data-nav="multiplayer" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+                        多人 PK
+                    </button>
+                    <button onclick="navigateTo('guide')" data-nav="guide" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+                        閱讀導覽
+                    </button>
+                    <button onclick="openAdminGate()" data-nav="admin" class="nav-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-600/40 hover:text-white">
+                        管理者後台
+                    </button>
+                </nav>
+
+                <!-- Right: Player Name Badge (常駐顯示於右上角，點擊隨時改名) -->
+                <div id="player-name-badge-container" class="hidden">
+                    <button onclick="openRenameModal()" title="點擊更改名稱"
+                        class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-cyan-500/40 text-cyan-200 text-sm font-bold shadow-md transition-all active:scale-95">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="header-player-name" class="max-w-[120px] truncate">玩家</span>
+                        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 主要內容區 ==================== -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ==================== VIEW 1: 首頁 / 3組公開 QR Code 入口中心 (#home) ==================== -->
+        <section id="view-home" class="view-section space-y-8">
+            <!-- Hero Banner -->
+            <div class="glass-card rounded-3xl p-6 sm:p-10 relative overflow-hidden">
+                <div class="absolute -top-24 -right-24 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 max-w-3xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-bold mb-4">
+                        <span>ANSI C 32 關鍵字 × 18 易混淆詞</span>
+                        <span>•</span>
+                        <span>即時多人同步 PK</span>
+                    </div>
+                    <h2 class="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight mb-4">
+                        考驗你的 C 語言直覺：<br>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-400">它是關鍵字嗎？</span>
+                    </h2>
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                        隨機抽出 10 道 C 語言單字挑戰，限時內快速判斷「是」或「否」。答對 <span class="text-emerald-400 font-bold">+1 分</span>、答錯 <span class="text-rose-400 font-bold">-1 分</span>、超時 <span class="text-amber-400 font-bold">0 分</span>（支援負分）。請掃描下方三個專屬公開 QR Code，或直接點擊按鈕進入體驗。
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-slate-400">
+                        <span class="px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700/80">
+                            目前每題限時：<strong id="home-timer-display" class="text-amber-400 font-mono">10</strong> 秒
+                        </span>
+                        <span class="px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700/80">
+                            題庫總數：<strong class="text-cyan-400 font-mono">50</strong> 題（含詳解與範例）
+                        </span>
+                        <span class="px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700/80">
+                            多人房間狀態：<strong id="home-room-status" class="text-emerald-400">等待加入</strong>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Public QR Code Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- QR 1: 單人練習 -->
+                <div class="glass-card rounded-3xl p-6 flex flex-col justify-between hover:border-cyan-500/40 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold">QR Code 1</span>
+                            <span class="text-xs font-mono text-slate-400">#solo</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-1">單人練習模式</h3>
+                        <p class="text-xs text-slate-400 mb-5">掃描後直接進入單機練習頁，輸入名字即可開始 10 題限時自我挑戰。</p>
+                        <div class="bg-white p-4 rounded-2xl shadow-inner mb-4 flex items-center justify-center min-h-[200px]">
+                            <div id="qr-solo" class="qr-wrapper"></div>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 mb-4">
+                            <p id="url-solo-text" class="text-[11px] font-mono text-cyan-300/90 break-all select-all"></p>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <button onclick="navigateTo('solo')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-lg shadow-emerald-900/30 active:scale-[0.98]">
+                            直接開啟測試
+                        </button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="copyRouteUrl('solo')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-all">
+                                複製連結
+                            </button>
+                            <button onclick="downloadQrPng('qr-solo', 'C關鍵字知否-單人練習.png')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-all">
+                                下載 QR PNG
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QR 2: 多人 PK 競賽 -->
+                <div class="glass-card rounded-3xl p-6 flex flex-col justify-between hover:border-indigo-500/40 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-bold">QR Code 2</span>
+                            <span class="text-xs font-mono text-slate-400">#multiplayer</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-1">多人 PK 競賽</h3>
+                        <p class="text-xs text-slate-400 mb-5">最高 4 人同場競技，統一考題與即時分數排行榜，超過 4 人自動觀戰。</p>
+                        <div class="bg-white p-4 rounded-2xl shadow-inner mb-4 flex items-center justify-center min-h-[200px]">
+                            <div id="qr-multiplayer" class="qr-wrapper"></div>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 mb-4">
+                            <p id="url-multiplayer-text" class="text-[11px] font-mono text-cyan-300/90 break-all select-all"></p>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <button onclick="navigateTo('multiplayer')" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition-all shadow-lg shadow-indigo-900/30 active:scale-[0.98]">
+                            直接開啟測試
+                        </button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="copyRouteUrl('multiplayer')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-all">
+                                複製連結
+                            </button>
+                            <button onclick="downloadQrPng('qr-multiplayer', 'C關鍵字知否-多人PK.png')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-all">
+                                下載 QR PNG
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QR 3: 閱讀導覽（題目詳解） -->
+                <div class="glass-card rounded-3xl p-6 flex flex-col justify-between hover:border-amber-500/40 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-bold">QR Code 3</span>
+                            <span class="text-xs font-mono text-slate-400">#guide</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-1">閱讀導覽（題目詳解）</h3>
+                        <p class="text-xs text-slate-400 mb-5">掃描閱讀本場考題與全部 50 題詳解，包含使用情境與完整 C 語言範例。</p>
+                        <div class="bg-white p-4 rounded-2xl shadow-inner mb-4 flex items-center justify-center min-h-[200px]">
+                            <div id="qr-guide" class="qr-wrapper"></div>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 mb-4">
+                            <p id="url-guide-text" class="text-[11px] font-mono text-cyan-300/90 break-all select-all"></p>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <button onclick="navigateTo('guide')" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition-all shadow-lg shadow-amber-900/30 active:scale-[0.98]">
+                            直接開啟測試
+                        </button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="copyRouteUrl('guide')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-all">
+                                複製連結
+                            </button>
+                            <button onclick="downloadQrPng('qr-guide', 'C關鍵字知否-閱讀導覽.png')" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-all">
+                                下載 QR PNG
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: 單人練習 (#solo) ==================== -->
+        <section id="view-solo" class="view-section hidden max-w-2xl mx-auto">
+            <!-- Solo Intro / Ready Screen -->
+            <div id="solo-ready-panel" class="glass-card rounded-3xl p-8 text-center space-y-6">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 font-mono font-black text-2xl">
+                    1P
+                </div>
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">單人練習模式</h2>
+                    <p class="text-slate-300 text-sm">系統將從 50 題 C 語言題庫中隨機抽出 10 題，每題限時 <span id="solo-config-seconds" class="text-amber-400 font-bold font-mono">10</span> 秒。</p>
+                </div>
+                <div class="grid grid-cols-3 gap-3 text-xs">
+                    <div class="bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-3">
+                        <div class="text-emerald-400 font-black text-lg font-mono">+1</div>
+                        <div class="text-slate-400 mt-0.5">答對得分</div>
+                    </div>
+                    <div class="bg-slate-900/80 border border-rose-500/30 rounded-2xl p-3">
+                        <div class="text-rose-400 font-black text-lg font-mono">-1</div>
+                        <div class="text-slate-400 mt-0.5">答錯扣分</div>
+                    </div>
+                    <div class="bg-slate-900/80 border border-amber-500/30 rounded-2xl p-3">
+                        <div class="text-amber-400 font-black text-lg font-mono">0</div>
+                        <div class="text-slate-400 mt-0.5">超時未答</div>
+                    </div>
+                </div>
+                <button onclick="startSoloGame()" class="w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-lg shadow-xl shadow-emerald-900/40 transition-all active:scale-95">
+                    開始練習（10 題）
+                </button>
+            </div>
+
+            <!-- Solo Playing Screen -->
+            <div id="solo-play-panel" class="hidden glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                <div class="flex items-center justify-between">
+                    <span id="solo-q-progress" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-cyan-300 font-mono font-bold text-sm border border-slate-700">
+                        第 1 / 10 題
+                    </span>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs text-slate-400">目前分數</span>
+                        <span id="solo-score-display" class="text-2xl font-mono font-black text-white">0</span>
+                    </div>
+                </div>
+
+                <!-- Countdown Timer -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs font-mono">
+                        <span class="text-amber-300 font-bold">剩餘時間</span>
+                        <span id="solo-timer-text" class="text-amber-400 font-black text-sm">10.0s</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="solo-timer-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-100" style="width: 100%"></div>
+                    </div>
+                </div>
+
+                <!-- Question Card -->
+                <div class="py-10 px-4 rounded-3xl bg-slate-950/90 border border-cyan-500/30 text-center keyword-glow relative">
+                    <p class="text-xs text-slate-400 uppercase tracking-widest mb-3">請問這是 C 語言的關鍵字嗎？</p>
+                    <div id="solo-word-display" class="font-mono text-4xl sm:text-6xl font-extrabold text-cyan-300 tracking-wide">
+                        volatile
+                    </div>
+                    <!-- Instant Feedback Overlay -->
+                    <div id="solo-feedback-badge" class="hidden mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold"></div>
+                </div>
+
+                <!-- Yes / No Buttons -->
+                <div class="grid grid-cols-2 gap-4">
+                    <button id="solo-btn-yes" onclick="submitSoloAnswer(true)"
+                        class="py-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-2xl shadow-lg shadow-emerald-900/40 border border-emerald-400/30 transition-all disabled:opacity-50">
+                        是
+                        <span class="block text-xs font-normal text-emerald-100 mt-1">是 C 關鍵字</span>
+                    </button>
+                    <button id="solo-btn-no" onclick="submitSoloAnswer(false)"
+                        class="py-5 rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-black text-2xl shadow-lg shadow-rose-900/40 border border-rose-400/30 transition-all disabled:opacity-50">
+                        否
+                        <span class="block text-xs font-normal text-rose-100 mt-1">不是 C 關鍵字</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Solo Result Screen -->
+            <div id="solo-result-panel" class="hidden glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                <div class="text-center space-y-2">
+                    <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-bold">單人練習結算</span>
+                    <h2 class="text-2xl sm:text-3xl font-black text-white">練習完成！</h2>
+                </div>
+                <div class="grid grid-cols-3 gap-3 text-center">
+                    <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4">
+                        <div class="text-xs text-slate-400 mb-1">最終總分</div>
+                        <div id="solo-final-score" class="text-3xl font-mono font-black text-white">0</div>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4">
+                        <div class="text-xs text-slate-400 mb-1">答對題數</div>
+                        <div id="solo-final-correct" class="text-3xl font-mono font-black text-emerald-400">0/10</div>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4">
+                        <div class="text-xs text-slate-400 mb-1">正確率</div>
+                        <div id="solo-final-accuracy" class="text-3xl font-mono font-black text-cyan-400">0%</div>
+                    </div>
+                </div>
+
+                <!-- Per-question log -->
+                <div class="space-y-2 max-h-72 overflow-y-auto pr-1" id="solo-history-list"></div>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <button onclick="openCurrentExamGuide('solo')" class="flex-1 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition-all">
+                        查看本場考題詳解（前往閱讀導覽）
+                    </button>
+                    <button onclick="startSoloGame()" class="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all">
+                        再練習一次
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3: 多人 PK 競賽 (#multiplayer) ==================== -->
+        <section id="view-multiplayer" class="view-section hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- 左側固定：即時分數排行榜 (所有玩家與觀戰者皆可見) -->
+                <aside class="lg:col-span-4 glass-card rounded-3xl p-5 space-y-4 lg:sticky lg:top-24">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div>
+                            <h3 class="font-black text-white text-lg flex items-center gap-2">
+                                <span class="text-amber-400">🏆</span> 即時分數排行榜
+                            </h3>
+                            <p class="text-[11px] text-slate-400">依分數高至低排行（支援負分）</p>
+                        </div>
+                        <span id="mp-room-badge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-cyan-300 text-xs font-bold">等待開賽</span>
+                    </div>
+
+                    <div id="mp-leaderboard-list" class="space-y-2.5">
+                        <p class="text-xs text-slate-500 text-center py-6">尚無參賽選手加入</p>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                        <span>參賽席次：<strong id="mp-player-count" class="text-cyan-300 font-mono">0/4</strong></span>
+                        <span>觀戰人數：<strong id="mp-spectator-count" class="text-indigo-300 font-mono">0</strong></span>
+                    </div>
+                </aside>
+
+                <!-- 右側主區域：選手作答區 或 觀戰者 4 格轉播區 -->
+                <div class="lg:col-span-8 space-y-6">
+                    <!-- Role Banner for Spectator -->
+                    <div id="mp-spectator-banner" class="hidden glass-card rounded-2xl p-4 border-indigo-500/40 bg-indigo-950/40 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="px-3 py-1 rounded-full bg-indigo-500 text-white text-xs font-bold">觀戰模式</span>
+                            <p class="text-sm text-indigo-100 font-medium">您目前為觀戰者，正在即時觀看 4 位選手的戰況轉播。</p>
+                        </div>
+                    </div>
+
+                    <!-- A. 選手等待大廳 (Role=player & status=waiting) -->
+                    <div id="mp-player-waiting" class="hidden glass-card rounded-3xl p-8 text-center space-y-5">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-mono font-black text-2xl animate-pulse">
+                            PK
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-black text-white mb-2">已加入多人 PK 房間！</h2>
+                            <p class="text-sm text-slate-300">您目前的身分是 <span class="text-emerald-400 font-bold">參賽選手</span>。請等待管理者在後台按下「開始 PK 競賽」。</p>
+                            <p class="text-xs text-slate-400 mt-2">開賽後所有選手將同步作答完全相同的 10 道題目，每題限時 <span id="mp-wait-seconds" class="text-amber-400 font-mono font-bold">10</span> 秒。</p>
+                        </div>
+                    </div>
+
+                    <!-- B. 選手作答中 (Role=player & status=playing) -->
+                    <div id="mp-player-playing" class="hidden glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                        <div class="flex items-center justify-between">
+                            <span id="mp-q-progress" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-cyan-300 font-mono font-bold text-sm border border-slate-700">
+                                第 1 / 10 題
+                            </span>
+                            <div class="flex items-center gap-3">
+                                <span class="text-xs text-slate-400">我的分數</span>
+                                <span id="mp-my-score" class="text-2xl font-mono font-black text-white">0</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-mono">
+                                <span class="text-amber-300 font-bold">剩餘時間</span>
+                                <span id="mp-timer-text" class="text-amber-400 font-black text-sm">10.0s</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                                <div id="mp-timer-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-100" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <div class="py-10 px-4 rounded-3xl bg-slate-950/90 border border-cyan-500/30 text-center keyword-glow">
+                            <p class="text-xs text-slate-400 uppercase tracking-widest mb-3">多人統一考題 — 這是 C 語言關鍵字嗎？</p>
+                            <div id="mp-word-display" class="font-mono text-4xl sm:text-6xl font-extrabold text-cyan-300 tracking-wide">
+                                struct
+                            </div>
+                            <div id="mp-feedback-badge" class="hidden mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold"></div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <button id="mp-btn-yes" onclick="submitMpAnswer(true)"
+                                class="py-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-2xl shadow-lg shadow-emerald-900/40 border border-emerald-400/30 transition-all disabled:opacity-50">
+                                是
+                                <span class="block text-xs font-normal text-emerald-100 mt-1">是 C 關鍵字</span>
+                            </button>
+                            <button id="mp-btn-no" onclick="submitMpAnswer(false)"
+                                class="py-5 rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-black text-2xl shadow-lg shadow-rose-900/40 border border-rose-400/30 transition-all disabled:opacity-50">
+                                否
+                                <span class="block text-xs font-normal text-rose-100 mt-1">不是 C 關鍵字</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- C. 選手已完成 10 題或競賽結束 -->
+                    <div id="mp-player-finished" class="hidden glass-card rounded-3xl p-8 text-center space-y-5">
+                        <div class="text-4xl">🎉</div>
+                        <h2 class="text-2xl font-black text-white">本場競賽作答完成！</h2>
+                        <p class="text-sm text-slate-300">您的最終得分為：<span id="mp-final-score" class="text-3xl font-mono font-black text-cyan-300 ml-1">0</span></p>
+                        <p class="text-xs text-slate-400">請查看左側即時排行榜，或點擊下方按鈕閱讀本場 10 道考題的詳細解析。</p>
+                        <div class="pt-2">
+                            <button onclick="openCurrentExamGuide('multiplayer')" class="px-6 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition-all">
+                                查看本場 PK 考題詳解
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- D. 觀戰者 4 格即時戰況轉播畫面 -->
+                    <div id="mp-spectator-grid-container" class="hidden space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="mp-spectator-4grid">
+                            <!-- 4 格席次由 JS 動態渲染 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: 閱讀導覽（題目詳解 #guide） ==================== -->
+        <section id="view-guide" class="view-section hidden space-y-6">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">C 語言學習指南</span>
+                    <h2 class="text-2xl sm:text-3xl font-black text-white mt-2">閱讀導覽與題目詳解</h2>
+                    <p class="text-sm text-slate-400 mt-1">每題皆提供完整語意解析、實務使用情境與標準 C 語言程式碼範例。</p>
+                </div>
+                <div class="flex bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 self-start">
+                    <button id="tab-guide-current" onclick="switchGuideTab('current')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-cyan-600 text-white">
+                        本場考題詳解 (10題)
+                    </button>
+                    <button id="tab-guide-all" onclick="switchGuideTab('all')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white">
+                        全部 50 題完整題庫
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter Bar (shown on 'all' tab) -->
+            <div id="guide-filter-bar" class="hidden glass-panel rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
+                <div class="relative w-full sm:w-80">
+                    <input id="guide-search-input" type="text" oninput="renderGuideCards()" placeholder="搜尋單字、分類或關鍵字..."
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                    <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="setGuideFilter('all')" data-gfilter="all" class="gfilter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-600 text-white">全部 (50)</button>
+                    <button onclick="setGuideFilter('keyword')" data-gfilter="keyword" class="gfilter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">✓ 是 C 關鍵字 (32)</button>
+                    <button onclick="setGuideFilter('non-keyword')" data-gfilter="non-keyword" class="gfilter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">✗ 非 C 關鍵字 (18)</button>
+                </div>
+            </div>
+
+            <!-- Current Exam Source Indicator -->
+            <div id="guide-current-info" class="glass-panel rounded-2xl p-4 flex items-center justify-between text-xs sm:text-sm text-slate-300">
+                <span id="guide-current-source-text">正在顯示最近一場考題詳解</span>
+                <button onclick="switchGuideTab('all')" class="text-cyan-400 hover:underline font-bold">瀏覽全部 50 題 →</button>
+            </div>
+
+            <!-- Guide Cards Container -->
+            <div id="guide-cards-container" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+        </section>
+
+        <!-- ==================== VIEW 5: 管理者後台與 1:4 觀戰畫面 (#admin) ==================== -->
+        <section id="view-admin" class="view-section hidden space-y-6">
+            <!-- Admin Header & Controls -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <span class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 text-xs font-bold">ADMIN CONTROL CENTER</span>
+                        <h2 class="text-2xl font-black text-white mt-1">管理者後台與 1：4 即時觀戰室</h2>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="adminStartPkGame()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-900/30 transition-all active:scale-95">
+                            ▶ 開始 PK 競賽（不限滿 4 人）
+                        </button>
+                        <button onclick="adminEndPkGame()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition-all active:scale-95">
+                            ■ 結束本場競賽
+                        </button>
+                        <button onclick="adminResetRoom()" class="px-4 py-2.5 rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white font-bold text-sm transition-all active:scale-95">
+                            ↺ 重置房間 / 清空紀錄
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Settings Row -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Timer Setting -->
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <label class="text-xs font-bold text-amber-300 block">每題答題倒數秒數（3~60秒）</label>
+                        <div class="flex items-center gap-2">
+                            <input id="admin-timer-input" type="number" min="3" max="60" value="10"
+                                class="w-24 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono font-bold text-center">
+                            <button onclick="saveAdminTimer()" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">儲存秒數</button>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button onclick="quickSetTimer(5)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300">5秒</button>
+                            <button onclick="quickSetTimer(10)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300">10秒</button>
+                            <button onclick="quickSetTimer(15)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300">15秒</button>
+                            <button onclick="quickSetTimer(20)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300">20秒</button>
+                        </div>
+                    </div>
+
+                    <!-- Public Base URL Setting -->
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <label class="text-xs font-bold text-cyan-300 block">公開 QR Code 網域 Base URL</label>
+                        <div class="flex items-center gap-2">
+                            <input id="admin-baseurl-input" type="text" placeholder="自動偵測當前網址"
+                                class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-xs">
+                            <button onclick="saveAdminBaseUrl()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">更新</button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">留空則自動使用目前網頁網址產生 3 組 QR Code。</p>
+                    </div>
+
+                    <!-- Admin Password Setting -->
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <label class="text-xs font-bold text-indigo-300 block">修改管理者後台密碼</label>
+                        <div class="flex items-center gap-2">
+                            <input id="admin-newpass-input" type="password" placeholder="輸入新密碼"
+                                class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs">
+                            <button onclick="saveAdminPassword()" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">修改</button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">預設密碼為 <code class="text-cyan-300">admin123</code>，修改後立即同步。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1 : 4 觀戰畫面佈局 (5-column grid: 左側 1 份寬度，右側 4 份寬度顯示 2x2 選手監控) -->
+            <div class="grid grid-cols-1 xl:grid-cols-5 gap-6 items-start">
+                <!-- 左側 1 份：即時排行榜 ＋ 人員調度管理（拉入觀戰 / 設為參賽者 / 移出） -->
+                <div class="xl:col-span-1 glass-card rounded-3xl p-4 space-y-4">
+                    <div class="border-b border-slate-800 pb-3">
+                        <h3 class="font-black text-white text-base flex items-center gap-2">
+                            <span>📊</span> 1：4 調度與排行
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">點擊按鈕可將指定對象拉入觀戰</p>
+                    </div>
+
+                    <!-- Live Leaderboard in Admin -->
+                    <div>
+                        <h4 class="text-xs font-bold text-amber-300 uppercase tracking-wider mb-2">即時排行榜</h4>
+                        <div id="admin-leaderboard-list" class="space-y-1.5"></div>
+                    </div>
+
+                    <!-- Connected Users Dispatch -->
+                    <div class="pt-3 border-t border-slate-800">
+                        <h4 class="text-xs font-bold text-cyan-300 uppercase tracking-wider mb-2">連線人員調度</h4>
+                        <div id="admin-users-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
+                <!-- 右側 4 份：2x2 獨立 4 格選手即時監控視窗 -->
+                <div class="xl:col-span-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="admin-4grid-monitors">
+                        <!-- 4 格監控視窗由 JS 動態渲染 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODAL 1: 玩家命名框 / 更名框 ==================== -->
+    <div id="modal-naming" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-md w-full p-6 sm:p-8 border-cyan-500/30 shadow-2xl space-y-5">
+            <div class="text-center">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-cyan-300 text-2xl mb-3">
+                    👤
+                </div>
+                <h3 id="naming-modal-title" class="text-2xl font-black text-white">請輸入您的玩家名稱</h3>
+                <p id="naming-modal-desc" class="text-xs text-slate-400 mt-1">命名完成後即可加入遊戲，隨時可點擊右上角名字更改。</p>
+            </div>
+            <div class="space-y-3">
+                <input id="input-player-name" type="text" maxlength="16" placeholder="例如：C語言大師、小明..."
+                    onkeydown="if(event.key==='Enter') confirmPlayerName()"
+                    class="w-full px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-white text-center font-bold text-lg focus:outline-none focus:border-cyan-400">
+                <p id="naming-error-msg" class="hidden text-xs text-rose-400 text-center font-semibold"></p>
+                <button onclick="confirmPlayerName()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-black text-base shadow-lg transition-all active:scale-95">
+                    確認並加入遊戲
+                </button>
+                <button id="btn-close-rename" onclick="closeRenameModal()" class="hidden w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold">
+                    取消修改
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: 管理者密碼驗證框 ==================== -->
+    <div id="modal-admin-auth" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-sm w-full p-6 sm:p-8 border-indigo-500/30 shadow-2xl space-y-5">
+            <div class="text-center">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 text-xl mb-3">
+                    🔐
+                </div>
+                <h3 class="text-xl font-black text-white">管理者後台驗證</h3>
+                <p class="text-xs text-slate-400 mt-1">請輸入管理者密碼以開啟後台與 1：4 觀戰畫面</p>
+            </div>
+            <div class="space-y-3">
+                <input id="input-admin-password" type="password" placeholder="請輸入密碼"
+                    onkeydown="if(event.key==='Enter') verifyAdminPassword()"
+                    class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 text-white text-center font-mono focus:outline-none focus:border-indigo-400">
+                <p class="text-[11px] text-slate-500 text-center">提示：系統預設密碼為 <code class="text-cyan-400">admin123</code></p>
+                <p id="admin-auth-error" class="hidden text-xs text-rose-400 text-center font-semibold">密碼錯誤，請再試一次</p>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button onclick="closeAdminAuthModal()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold">取消</button>
+                    <button onclick="verifyAdminPassword()" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">登入後台</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Toast 通知訊息 ==================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[120] space-y-2 pointer-events-none"></div>
+
+    <!-- ==================== JavaScript 完整邏輯與 Firebase 同步 ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. 完整 50 題 C 語言題庫（32 個 ANSI C 關鍵字 + 18 個常混淆非關鍵字）
+        // =========================================================================
+        const QUESTION_BANK = [
+            // --- 32 個標準 ANSI C 關鍵字 ---
+            {
+                word: "auto", isKeyword: true, category: "儲存類別 (Storage Class)",
+                explanation: "auto 是 C 語言的儲存類別關鍵字，用來宣告區域變數的預設儲存期限（自動變數）。函數內部未加修飾的區域變數預設就是 auto，在進入區塊時配置記憶體、離開時自動釋放。",
+                scenario: "在早期 C 程式碼或教學範例中，為了明確區分區域變數與 static 靜態變數的生命周期時會使用。",
+                code: "void demo() {\n    auto int count = 0; // 等同於 int count = 0;\n    count++;\n}"
+            },
+            {
+                word: "break", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "break 用於立即跳出最內層的迴圈（for、while、do-while）或 switch 敘述，直接執行該結構之後的下一行程式碼。",
+                scenario: "在陣列搜尋目標數值時，一旦找到符合條件的元素就立刻中斷迴圈，避免浪費多餘的運算時間；或在 switch 的每個 case 結尾防止穿透 (fall-through)。",
+                code: "for (int i = 0; i < 10; i++) {\n    if (arr[i] == target) {\n        found = i;\n        break; // 找到目標，立即結束迴圈\n    }\n}"
+            },
+            {
+                word: "case", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "case 必須搭配 switch 敘述使用，用來定義多個常數分支標籤。當 switch 運算式的結果與某個 case 後方的常數值相等時，程式便從該標籤處開始執行。",
+                scenario: "實作選單系統、狀態機（State Machine）或處理不同按鍵指令碼時，用 case 分流不同邏輯。",
+                code: "switch (grade) {\n    case 'A': printf(\"優秀\"); break;\n    case 'B': printf(\"良好\"); break;\n    default:  printf(\"加油\");\n}"
+            },
+            {
+                word: "char", isKeyword: true, category: "基本資料型態 (Data Type)",
+                explanation: "char 代表字元資料型態，通常佔用 1 個位元組（8 bits），可用來儲存單一 ASCII 字元或小範圍整數（-128~127 或 0~255）。",
+                scenario: "處理文字字元、宣告 C 語言字串陣列（char[]），或以位元組為單位操作二進位檔案緩衝區。",
+                code: "char initial = 'C';\nchar name[20] = \"Dennis\";"
+            },
+            {
+                word: "const", isKeyword: true, category: "型態修飾詞 (Type Qualifier)",
+                explanation: "const 用來宣告唯讀變數或唯讀指標參數，告知編譯器該數值初始化後不可再被修改，有助於提升程式安全性與編譯器最佳化。",
+                scenario: "定義圓周率常數、設定緩衝區上限，或在函數參數傳遞指標時保護原始資料不被意外竄改。",
+                code: "const double PI = 3.14159;\nvoid printText(const char *str) {\n    // str 指向的內容在此函數內不可被修改\n}"
+            },
+            {
+                word: "continue", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "continue 用於迴圈中，會立即略過本次迴圈剩餘的程式碼，直接跳至迴圈條件判斷（或 for 迴圈的遞增敘述）以進行下一輪迭代。",
+                scenario: "資料過濾時，例如只加總正數、遇到負數或無效資料就直接跳過不處理。",
+                code: "for (int i = 1; i <= 10; i++) {\n    if (i % 2 == 0) continue; // 略過偶數\n    sum += i;\n}"
+            },
+            {
+                word: "default", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "default 用於 switch 敘述中，當運算式的值不符合任何一個 case 標籤時，就會執行 default 區塊內的程式碼。",
+                scenario: "處理使用者輸入非預期選項時的防呆機制，或作為狀態機的預設錯誤處理分支。",
+                code: "switch (cmd) {\n    case 1: start(); break;\n    default: printf(\"無效指令\\n\"); break;\n}"
+            },
+            {
+                word: "do", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "do 必須搭配 while 組成 do-while 迴圈。它的特色是「先執行一次迴圈主體，再檢查條件」，保證區塊內程式碼至少執行一次。",
+                scenario: "設計互動式命令列選單或密碼驗證輸入，要求使用者至少輸入一次，若輸入不合法再重複提示。",
+                code: "int num;\ndo {\n    printf(\"請輸入正數: \");\n    scanf(\"%d\", &num);\n} while (num <= 0);"
+            },
+            {
+                word: "double", isKeyword: true, category: "基本資料型態 (Data Type)",
+                explanation: "double 代表雙精度浮點數（通常佔用 8 bytes / 64 bits），提供約 15~17 位有效十進位數字，精度遠高於 float。",
+                scenario: "科學運算、金融利息估算、物理模擬或座標幾何計算等需要高精度的浮點數場景。",
+                code: "double radius = 5.25;\ndouble area = 3.1415926535 * radius * radius;"
+            },
+            {
+                word: "else", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "else 搭配 if 使用，當 if 的條件運算式評估為假（0）時，執行 else 區塊的程式碼；也可串接成 else if 處理多條件分支。",
+                scenario: "判斷成績及格與否、權限驗證通過或拒絕等二選一或多重條件邏輯。",
+                code: "if (score >= 60) {\n    printf(\"及格\\n\");\n} else {\n    printf(\"不及格\\n\");\n}"
+            },
+            {
+                word: "enum", isKeyword: true, category: "衍生資料型態 (Derived Type)",
+                explanation: "enum（列舉）用來定義一組具有名稱的整數常數集合，預設從 0 開始遞增，讓程式更具可讀性與可維護性。",
+                scenario: "表示星期幾、紅綠燈狀態、遊戲角色狀態（待機、移動、攻擊）等有限離散選項。",
+                code: "enum TrafficLight { RED, YELLOW, GREEN };\nenum TrafficLight signal = GREEN;"
+            },
+            {
+                word: "extern", isKeyword: true, category: "儲存類別 (Storage Class)",
+                explanation: "extern 用於宣告一個定義在其他檔案（編譯單元）中的全域變數或函數，告訴編譯器該符號的實際記憶體配置在別處，由連結器（Linker）負責解析。",
+                scenario: "大型多檔案 C 專案中，在標頭檔 (.h) 宣告共享的全域設定變數，供多個 .c 檔案共同存取。",
+                code: "// config.h\nextern int globalTimeout;\n// main.c\nint globalTimeout = 30;"
+            },
+            {
+                word: "float", isKeyword: true, category: "基本資料型態 (Data Type)",
+                explanation: "float 代表單精度浮點數（通常佔用 4 bytes / 32 bits），提供約 6~7 位有效數字，記憶體佔用為 double 的一半。",
+                scenario: "嵌入式系統、3D 圖形頂點座標陣列或感測器溫度讀數等重視記憶體節省且不需極高精度的場合。",
+                code: "float temperature = 36.5f;\nfloat ratio = 0.75f;"
+            },
+            {
+                word: "for", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "for 是最常用的計數型迴圈關鍵字，將「初始化、條件判斷、遞增/更新」集中於同一行標頭，結構清晰。",
+                scenario: "已知明確次數的重複執行，例如走訪陣列每個元素、印出九九乘法表或矩陣運算。",
+                code: "for (int i = 0; i < 5; i++) {\n    printf(\"第 %d 次\\n\", i + 1);\n}"
+            },
+            {
+                word: "goto", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "goto 提供無條件跳轉至同一函數內指定標籤（label）的功能。雖應避免濫用以免造成義大利麵條式程式碼，但在特定系統程式中非常實用。",
+                scenario: "在 Linux 核心或 C 系統程式中，於深層巢狀錯誤發生時統一跳轉至 cleanup 標籤釋放資源，或一次跳出多層迴圈。",
+                code: "if (file == NULL) goto cleanup;\n// ... 處理檔案 ...\ncleanup:\n    free(buffer);"
+            },
+            {
+                word: "if", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "if 是最基本的條件判斷關鍵字。當括號內的運算式結果為非零值（真）時，執行緊隨其後的敘述或區塊。",
+                scenario: "檢查指標是否為 NULL、驗證使用者輸入範圍、判斷遊戲是否勝負等所有分支決策。",
+                code: "if (hp <= 0) {\n    printf(\"Game Over\\n\");\n}"
+            },
+            {
+                word: "int", isKeyword: true, category: "基本資料型態 (Data Type)",
+                explanation: "int 代表標準有號整數型態，在現代 32/64 位元系統中通常佔用 4 bytes（範圍約 -21 億至 +21 億），是 C 語言最核心的整數型態。",
+                scenario: "迴圈計數器、陣列索引、分數統計、函數回傳狀態碼（如 main 函數回傳 int）。",
+                code: "int score = 100;\nint delta = -1;\nscore += delta;"
+            },
+            {
+                word: "long", isKeyword: true, category: "資料型態修飾詞 (Type Modifier)",
+                explanation: "long 用來擴展整數（long int / long long）或浮點數（long double）的儲存寬度與數值範圍，確保能容納更大的數字。",
+                scenario: "計算檔案大小（位元組數）、處理時間戳記（timestamp）或大型階乘與人口統計數字。",
+                code: "long population = 23500000L;\nlong long bigNum = 9000000000000LL;"
+            },
+            {
+                word: "register", isKeyword: true, category: "儲存類別 (Storage Class)",
+                explanation: "register 建議編譯器將該區域變數優先存放在 CPU 暫存器中以加速存取（現代編譯器多會自動最佳化）。宣告為 register 的變數不可使用 & 取得記憶體位址。",
+                scenario: "早期嵌入式開發或極度效能敏感的緊密迴圈計數器中，提示編譯器減少記憶體讀寫。",
+                code: "for (register int i = 0; i < 10000; i++) {\n    // 快速計數\n}"
+            },
+            {
+                word: "return", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "return 用於立即結束目前函數的執行，並將控制權交還給呼叫者；若函數非 void 型態，則可一併回傳計算結果。",
+                scenario: "將運算函數的結果傳回呼叫端、在參數不合法時提前結束函數（Early Return），或在 main() 結束時回傳 0 代表正常終止。",
+                code: "int add(int a, int b) {\n    return a + b;\n}"
+            },
+            {
+                word: "short", isKeyword: true, category: "資料型態修飾詞 (Type Modifier)",
+                explanation: "short（等同 short int）代表短整數，通常佔用 2 bytes（16 bits，範圍 -32,768 至 32,767），比標準 int 節省一半空間。",
+                scenario: "音訊 PCM 採樣資料（16-bit audio）、網路通訊協定標頭欄位（如 TCP 連接埠號）或記憶體受限的微控制器。",
+                code: "short year = 2026;\nunsigned short port = 8080;"
+            },
+            {
+                word: "signed", isKeyword: true, category: "資料型態修飾詞 (Type Modifier)",
+                explanation: "signed 明確指定整數或字元型態為「有號」（可表示正數、負數與零）。int 預設即為 signed，但 char 的預設正負號依編譯器而異，因此常與 char 搭配。",
+                scenario: "在跨平台開發中需要確保 8-bit 數值一定能儲存負數（-128 ~ 127）時，明確宣告 signed char。",
+                code: "signed char offset = -15;\nsigned int balance = -500;"
+            },
+            {
+                word: "sizeof", isKeyword: true, category: "運算子關鍵字 (Operator)",
+                explanation: "sizeof 是編譯時期運算子（也是關鍵字，非函數），用來計算資料型態或變數在記憶體中所佔用的位元組數（回傳 size_t 型態）。",
+                scenario: "搭配 malloc 動態配置精確記憶體大小，或計算靜態陣列的元素個數（sizeof(arr) / sizeof(arr[0])）。",
+                code: "int arr[10];\nsize_t len = sizeof(arr) / sizeof(arr[0]); // 結果為 10"
+            },
+            {
+                word: "static", isKeyword: true, category: "儲存類別 (Storage Class)",
+                explanation: "static 有兩種主要用途：用於區域變數時，讓變數在函數結束後仍保留其值；用於全域變數或函數時，將其可視範圍限制在當前 .c 檔案內（內部連結）。",
+                scenario: "統計某個函數總共被呼叫幾次，或在模組化開發中隱藏內部輔助函數避免與其他檔案命名衝突。",
+                code: "void counter() {\n    static int calls = 0; // 只初始化一次\n    calls++;\n    printf(\"已呼叫 %d 次\\n\", calls);\n}"
+            },
+            {
+                word: "struct", isKeyword: true, category: "衍生資料型態 (Derived Type)",
+                explanation: "struct（結構）允許將多個不同資料型態的變數組合成一個自訂的複合資料型態，是 C 語言建立複雜資料結構的核心。",
+                scenario: "定義學生資料（姓名、學號、分數）、鏈結串列節點（Linked List Node）或網路封包格式。",
+                code: "struct Player {\n    char name[20];\n    int score;\n};\nstruct Player p1 = {\"Alice\", 10};"
+            },
+            {
+                word: "switch", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "switch 是一種多向分支選擇結構，根據整數或字元運算式的值，直接跳轉至對應的 case 標籤執行，通常比冗長的 if-else if 更易讀且具跳轉表效能優勢。",
+                scenario: "實作四則運算器（依據 '+'、'-'、'*'、'/' 執行不同運算）或遊戲主選單指令分派。",
+                code: "switch (op) {\n    case '+': res = a + b; break;\n    case '-': res = a - b; break;\n    default:  res = 0;\n}"
+            },
+            {
+                word: "typedef", isKeyword: true, category: "型態別名 (Type Alias)",
+                explanation: "typedef 用於為現有的資料型態建立一個新的別名（Alias），可大幅簡化複雜的 struct、指標或函數指標宣告。",
+                scenario: "簡化結構體宣告（免去每次都要寫 struct 關鍵字），或定義跨平台固定寬度型態別名如 uint32_t。",
+                code: "typedef unsigned long ulong;\ntypedef struct { int x, y; } Point;\nPoint pt = {10, 20};"
+            },
+            {
+                word: "union", isKeyword: true, category: "衍生資料型態 (Derived Type)",
+                explanation: "union（共同體/聯合）與 struct 語法相似，但所有成員「共享同一塊記憶體空間」，其大小等於最大成員的大小，同一時間只能有效儲存其中一個成員的值。",
+                scenario: "節省記憶體的變體資料（Variant）、硬體暫存器位元解析，或快速檢視浮點數的二進位整數表示。",
+                code: "union Data {\n    int i;\n    float f;\n    char bytes[4];\n};"
+            },
+            {
+                word: "unsigned", isKeyword: true, category: "資料型態修飾詞 (Type Modifier)",
+                explanation: "unsigned 指定整數型態為「無號」（僅儲存 0 與正整數），將原本的符號位元拿來表示數值，使正數上限擴大為原本的兩倍。",
+                scenario: "儲存不會為負數的資料，例如像素亮度（0~255）、陣列長度、記憶體位址偏移量或位元遮罩運算。",
+                code: "unsigned char rgb = 255;\nunsigned int flags = 0x0F;"
+            },
+            {
+                word: "void", isKeyword: true, category: "特殊型態 (Special Type)",
+                explanation: "void 代表「無型態」或「空」。有三種用法：函數不回傳值、函數不接受任何參數，以及宣告通用指標（void*）可指向任何資料型態。",
+                scenario: "撰寫單純印出訊息的函數，或使用 malloc() 回傳 void* 通用記憶體指標。",
+                code: "void greet(void) {\n    printf(\"Hello C!\\n\");\n}"
+            },
+            {
+                word: "volatile", isKeyword: true, category: "型態修飾詞 (Type Qualifier)",
+                explanation: "volatile 告知編譯器該變數的值可能會在程式控制之外被意外改變，禁止編譯器對其進行快取或移除重複讀取的最佳化，每次存取都必須直接讀寫實體記憶體。",
+                scenario: "嵌入式系統讀取硬體暫存器、中斷服務常式（ISR）修改的全域旗標，或多執行緒共享狀態。",
+                code: "volatile int hwFlag = 0;\nwhile (hwFlag == 0) {\n    // 確保每次都重新從記憶體讀取 hwFlag\n}"
+            },
+            {
+                word: "while", isKeyword: true, category: "流程控制 (Control Flow)",
+                explanation: "while 是前測試迴圈關鍵字，只要括號內的條件為真（非零），就會持續重複執行區塊內的程式碼；若一開始條件即為假，則一次都不會執行。",
+                scenario: "讀取檔案直到結尾（EOF）、等待網路連線事件，或不知道確切重複次數的條件式迴圈。",
+                code: "int n = 5;\nwhile (n > 0) {\n    printf(\"%d \", n);\n    n--;\n}"
+            },
+
+            // --- 18 個常混淆的非 C 語言關鍵字 ---
+            {
+                word: "main", isKeyword: false, category: "非關鍵字（程式進入點函數名）",
+                explanation: "main 並不是 C 語言的關鍵字！它只是 C 程式約定俗成的「主程式進入點函數名稱」。在語法層面上，main 是一個識別字（Identifier），甚至可以宣告名為 main 的區域變數（但不建議）。",
+                scenario: "每個獨立執行的 C 程式都必須定義一個 main() 函數，讓作業系統知道從哪裡開始執行程式。",
+                code: "int main(void) {\n    printf(\"程式從這裡開始\\n\");\n    return 0;\n}"
+            },
+            {
+                word: "printf", isKeyword: false, category: "非關鍵字（標準函式庫函數）",
+                explanation: "printf 不是關鍵字，而是定義在標準輸入輸出標頭檔 <stdio.h> 中的標準函式庫函數，負責將格式化文字輸出至標準輸出（螢幕）。",
+                scenario: "在終端機印出除錯訊息、顯示計算結果或格式化報表輸出。",
+                code: "#include <stdio.h>\nint main() {\n    printf(\"Score: %d\\n\", 95);\n    return 0;\n}"
+            },
+            {
+                word: "scanf", isKeyword: false, category: "非關鍵字（標準函式庫函數）",
+                explanation: "scanf 不是關鍵字，而是 <stdio.h> 提供的標準輸入函數，用來從鍵盤讀取格式化資料並存入指定變數的記憶體位址。",
+                scenario: "在主控台應用程式中讀取使用者輸入的整數、浮點數或單字。",
+                code: "#include <stdio.h>\nint age;\nscanf(\"%d\", &age);"
+            },
+            {
+                word: "include", isKeyword: false, category: "非關鍵字（前置處理器指令）",
+                explanation: "include 不是 C 語言關鍵字，而是搭配井字號使用的「前置處理器指令」（#include）。它在編譯前由前置處理器執行，將指定標頭檔的內容直接貼入原始碼中。",
+                scenario: "引入標準函式庫（如 #include <stdio.h>）或自訂模組標頭檔（如 #include \"game.h\"）。",
+                code: "#include <stdio.h>\n#include <stdlib.h>"
+            },
+            {
+                word: "define", isKeyword: false, category: "非關鍵字（前置處理器指令）",
+                explanation: "define 不是關鍵字，而是前置處理器指令（#define），用來定義巨集（Macro）或符號常數，在編譯之前進行純文字替換。",
+                scenario: "定義陣列最大容量常數（如 #define MAX_USERS 4）或撰寫簡短的巨集運算式。",
+                code: "#define MAX_PLAYERS 4\nint scores[MAX_PLAYERS];"
+            },
+            {
+                word: "string", isKeyword: false, category: "非關鍵字（C++ / 其他語言型態）",
+                explanation: "C 語言並沒有內建名為 string 的關鍵字或資料型態！C 語言是用以空字元 '\\0' 結尾的字元陣列（char[]）或字元指標（char*）來表示字串。string 是 C++（std::string）或 C#/TypeScript 等語言的概念。",
+                scenario: "在 C 語言中處理文字時，應使用 char 陣列並搭配 <string.h> 中的 strcpy、strlen 等函數。",
+                code: "#include <string.h>\nchar msg[32] = \"Hello C\";\nsize_t len = strlen(msg);"
+            },
+            {
+                word: "integer", isKeyword: false, category: "非關鍵字（常見誤寫）",
+                explanation: "integer 不是 C 語言的關鍵字（它是 Pascal、SQL 等語言的寫法）。C 語言使用縮寫 int 來宣告整數型態。",
+                scenario: "初學者常會誤把 int 拼成全名 integer，在 C 編譯器中會導致未定義型態的語法錯誤。",
+                code: "// 正確的 C 語言寫法：\nint count = 42;"
+            },
+            {
+                word: "boolean", isKeyword: false, category: "非關鍵字（Java / JS 等語言型態）",
+                explanation: "boolean 不是 C 語言關鍵字（Java、TypeScript 等語言使用 boolean）。標準 ANSI C89 沒有布林關鍵字，C99 起則新增 _Bool 並透過 <stdbool.h> 提供 bool 巨集。",
+                scenario: "在現代 C 程式中若要使用布林值，應引入 <stdbool.h> 並使用 bool、true、false。",
+                code: "#include <stdbool.h>\nbool isReady = true;"
+            },
+            {
+                word: "class", isKeyword: false, category: "非關鍵字（C++ / Java 物件導向）",
+                explanation: "class 是 C++、Java、Python 等物件導向語言用來定義類別的關鍵字。C 語言是程序式語言，沒有 class 關鍵字，而是使用 struct 來封裝資料。",
+                scenario: "從 C++ 轉學 C 語言時常混淆；在 C 中若要模擬物件，需結合 struct 與函數指標。",
+                code: "// C 語言使用 struct 而非 class：\nstruct Student {\n    int id;\n};"
+            },
+            {
+                word: "public", isKeyword: false, category: "非關鍵字（物件導向存取修飾詞）",
+                explanation: "public 是 C++、Java、C# 用來設定類別成員公開存取權限的關鍵字。C 語言不支援物件導向存取控制，因此沒有 public（也沒有 private 或 protected）。",
+                scenario: "在 C 語言中，若要公開函數給其他檔案使用，只需在標頭檔宣告原型即可（不加 static）。",
+                code: "// C 語言中不加 static 的函數預設即為外部可見\nint publicApi(int x) { return x * 2; }"
+            },
+            {
+                word: "function", isKeyword: false, category: "非關鍵字（JavaScript / PHP 關鍵字）",
+                explanation: "function 是 JavaScript、PHP 等語言宣告函數的關鍵字。C 語言宣告函數時不寫 function，而是直接寫「回傳型態 + 函數名稱 + (參數列)」。",
+                scenario: "寫習慣網頁 JavaScript 的開發者偶爾會誤寫 function add()，在 C 語言中會編譯失敗。",
+                code: "// C 語言直接以回傳型態開頭宣告函數：\nint multiply(int a, int b) {\n    return a * b;\n}"
+            },
+            {
+                word: "var", isKeyword: false, category: "非關鍵字（JS / C# / Go 變數宣告）",
+                explanation: "var 是 JavaScript、C#、Swift、Go 等語言用來宣告變數或自動推斷型態的關鍵字。C 語言是靜態強型別語言，宣告變數時必須明確寫出資料型態（如 int、double）。",
+                scenario: "在 C 語言中宣告任何變數都必須指定確切型態，無法使用 var 代替。",
+                code: "// C 語言必須明確指定型態：\nint x = 10;\ndouble y = 3.14;"
+            },
+            {
+                word: "malloc", isKeyword: false, category: "非關鍵字（標準函式庫函數）",
+                explanation: "malloc（memory allocation）不是關鍵字，而是定義在 <stdlib.h> 中的動態記憶體配置函數，用來在堆積區（Heap）申請指定位元組數的記憶體。",
+                scenario: "在執行時期才決定陣列大小，或建立動態資料結構（如鏈結串列、二元樹）節點時使用。",
+                code: "#include <stdlib.h>\nint *arr = (int *)malloc(10 * sizeof(int));"
+            },
+            {
+                word: "free", isKeyword: false, category: "非關鍵字（標準函式庫函數）",
+                explanation: "free 不是關鍵字，而是 <stdlib.h> 中的標準函式庫函數，專門用來釋放先前透過 malloc、calloc 或 realloc 配置的動態記憶體，防止記憶體洩漏。",
+                scenario: "當動態配置的資料不再需要時，務必呼叫 free() 歸還記憶體並將指標設為 NULL。",
+                code: "#include <stdlib.h>\nfree(arr);\narr = NULL;"
+            },
+            {
+                word: "NULL", isKeyword: false, category: "非關鍵字（標準巨集常數）",
+                explanation: "NULL 不是關鍵字，而是定義在 <stddef.h>、<stdio.h> 等標頭檔中的巨集（通常展開為 (void*)0 或 0），用來表示「空指標」（不指向任何有效記憶體位址）。",
+                scenario: "初始化指標變數，或在呼叫 malloc()、fopen() 後檢查回傳值是否為 NULL 以確認是否成功。",
+                code: "#include <stdio.h>\nFILE *fp = fopen(\"data.txt\", \"r\");\nif (fp == NULL) {\n    printf(\"開檔失敗\\n\");\n}"
+            },
+            {
+                word: "array", isKeyword: false, category: "非關鍵字（概念名詞）",
+                explanation: "array 不是 C 語言的關鍵字！在 C 語言中宣告陣列是使用中括號 [] 語法（例如 int nums[5]），並不需要寫出 array 這個單字。",
+                scenario: "宣告固定大小的連續記憶體集合來存放多筆同型態資料。",
+                code: "// C 語言使用中括號宣告陣列：\nint scores[5] = {90, 85, 88, 92, 79};"
+            },
+            {
+                word: "print", isKeyword: false, category: "非關鍵字（Python 等語言函數）",
+                explanation: "print 不是 C 語言的關鍵字，也不是 C 標準函式庫的輸出函數（它是 Python 等語言的內建函數）。C 語言的格式化輸出函數是 printf（位於 <stdio.h>）。",
+                scenario: "同時學習 Python 與 C 語言的初學者最常將 printf 誤寫成 print。",
+                code: "#include <stdio.h>\n// C 語言必須使用 printf：\nprintf(\"Hello World\\n\");"
+            },
+            {
+                word: "import", isKeyword: false, category: "非關鍵字（Python / Java / JS 模組語法）",
+                explanation: "import 不是 C 語言關鍵字，它是 Python、Java、JavaScript 匯入模組或套件的關鍵字。C 語言引入外部標頭檔使用的是前置處理器指令 #include。",
+                scenario: "在 C 語言中要使用數學函數（如 sqrt）時，是寫 #include <math.h> 而非 import math。",
+                code: "#include <math.h>\ndouble root = sqrt(16.0);"
+            }
+        ];
+
+        // =========================================================================
+        // 2. 全域狀態與 Firebase 初始化（支援雲端即時同步與離線備援）
+        // =========================================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'c-keyword-arena-default';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let firebaseReady = false;
+
+        // 應用程式狀態
+        const state = {
+            currentView: 'home',
+            playerName: '',
+            pendingRouteAfterNaming: null,
+            isRenaming: false,
+            isAdminAuthenticated: false,
+
+            // 系統設定（與 Firebase 同步）
+            settings: {
+                timerSeconds: 10,
+                adminPassword: 'admin123',
+                customBaseUrl: ''
+            },
+
+            // 單人模式狀態
+            solo: {
+                playing: false,
+                questions: [],
+                currentIndex: 0,
+                score: 0,
+                history: [],
+                timerInterval: null,
+                timeLeft: 10,
+                locked: false
+            },
+
+            // 多人 PK 房間狀態（與 Firebase 同步）
+            pkRoom: {
+                status: 'waiting', // waiting | playing | finished
+                roundId: 0,
+                questions: [], // 10 個 word 字串
+                timerSeconds: 10
+            },
+            participants: {}, // { [uid]: { uid, name, role: 'player'|'spectator', seat: 1..4|null, score, currentIndex, currentWord, lastResult, history: [], joinedAt, finished } }
+            mpLocal: {
+                activeRoundId: null,
+                timerInterval: null,
+                timeLeft: 10,
+                locked: false
+            },
+
+            // 閱讀導覽狀態
+            guide: {
+                tab: 'current', // current | all
+                filter: 'all',  // all | keyword | non-keyword
+                source: 'multiplayer' // multiplayer | solo
+            }
+        };
+
+        // =========================================================================
+        // 3. 工具函數（Toast、剪貼簿、QR Code、洗牌）
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 border-cyan-500/40 text-cyan-100',
+                success: 'bg-emerald-900/90 border-emerald-400/50 text-emerald-100',
+                error: 'bg-rose-900/90 border-rose-400/50 text-rose-100',
+                warn: 'bg-amber-900/90 border-amber-400/50 text-amber-100'
+            };
+            el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 2800);
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function getQuestionByWord(word) {
+            return QUESTION_BANK.find(q => q.word === word) || QUESTION_BANK[0];
+        }
+
+        function getBaseUrl() {
+            if (state.settings.customBaseUrl && state.settings.customBaseUrl.trim()) {
+                return state.settings.customBaseUrl.trim().replace(/\/+$/, '');
+            }
+            return window.location.href.split('#')[0].split('?')[0];
+        }
+
+        function getRouteUrl(route) {
+            return `${getBaseUrl()}#${route}`;
+        }
+
+        function generateAllQRCodes() {
+            const routes = [
+                { key: 'solo', elId: 'qr-solo', textId: 'url-solo-text' },
+                { key: 'multiplayer', elId: 'qr-multiplayer', textId: 'url-multiplayer-text' },
+                { key: 'guide', elId: 'qr-guide', textId: 'url-guide-text' }
+            ];
+
+            routes.forEach(({ key, elId, textId }) => {
+                const url = getRouteUrl(key);
+                const textEl = document.getElementById(textId);
+                if (textEl) textEl.textContent = url;
+
+                const container = document.getElementById(elId);
+                if (!container) return;
+                container.innerHTML = '';
+
+                try {
+                    if (typeof QRCode !== 'undefined') {
+                        new QRCode(container, {
+                            text: url,
+                            width: 180,
+                            height: 180,
+                            colorDark: "#0f172a",
+                            colorLight: "#ffffff",
+                            correctLevel: QRCode.CorrectLevel.M
+                        });
+                    } else {
+                        throw new Error('QRCode library not loaded');
+                    }
+                } catch (err) {
+                    // 備援 QR 產生機制（確保 100% 顯示）
+                    const img = document.createElement('img');
+                    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
+                    img.alt = `QR Code for ${key}`;
+                    img.className = 'w-[180px] h-[180px] rounded-xl';
+                    container.appendChild(img);
+                }
+            });
+        }
+
+        window.copyRouteUrl = function(route) {
+            const url = getRouteUrl(route);
+            const tempInput = document.createElement('textarea');
+            tempInput.value = url;
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製連結至剪貼簿！', 'success');
+            } catch (e) {
+                showToast('複製失敗，請手動選取網址複製', 'error');
+            }
+            document.body.removeChild(tempInput);
+        };
+
+        window.downloadQrPng = function(elId, filename) {
+            const container = document.getElementById(elId);
+            if (!container) return;
+            const canvas = container.querySelector('canvas');
+            const img = container.querySelector('img');
+            let dataUrl = '';
+            if (canvas) {
+                dataUrl = canvas.toDataURL('image/png');
+            } else if (img && img.src) {
+                dataUrl = img.src;
+            }
+            if (!dataUrl) {
+                showToast('QR Code 尚未產生完成', 'warn');
+                return;
+            }
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`已開始下載 ${filename}`, 'success');
+        };
+
+        // =========================================================================
+        // 4. 路由系統（支援 #hash 與 ?page=xxx）
+        // =========================================================================
+        function parseRouteFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            const queryPage = params.get('page');
+            const hashPage = window.location.hash.replace('#', '').trim();
+            const target = hashPage || queryPage || 'home';
+            if (['home', 'solo', 'multiplayer', 'guide', 'admin'].includes(target)) {
+                return target;
+            }
+            return 'home';
+        }
+
+        window.navigateTo = function(route, updateHash = true) {
+            if (route === 'admin' && !state.isAdminAuthenticated) {
+                openAdminGate();
+                return;
+            }
+
+            // 離開單人遊戲時停止計時器
+            if (state.currentView === 'solo' && route !== 'solo') {
+                clearInterval(state.solo.timerInterval);
+            }
+
+            state.currentView = route;
+            if (updateHash && window.location.hash !== `#${route}`) {
+                history.replaceState(null, '', `#${route}`);
+            }
+
+            // 切換視圖顯示
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            const targetSec = document.getElementById(`view-${route}`);
+            if (targetSec) targetSec.classList.remove('hidden');
+
+            // 更新導覽列高亮
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.nav === route;
+                btn.classList.toggle('bg-cyan-600', isActive && route !== 'admin');
+                btn.classList.toggle('text-white', isActive);
+            });
+
+            // 針對不同頁面的初始化
+            if (route === 'home') {
+                generateAllQRCodes();
+                hideNamingModal();
+            } else if (route === 'solo') {
+                if (!state.playerName) {
+                    openNamingModal('solo');
+                } else {
+                    renderSoloConfig();
+                }
+            } else if (route === 'multiplayer') {
+                if (!state.playerName) {
+                    openNamingModal('multiplayer');
+                } else {
+                    joinMultiplayerRoom();
+                }
+            } else if (route === 'guide') {
+                hideNamingModal();
+                renderGuideCards();
+            } else if (route === 'admin') {
+                hideNamingModal();
+                renderAdminView();
+            }
+        };
+
+        window.addEventListener('hashchange', () => {
+            const r = parseRouteFromUrl();
+            if (r !== state.currentView) {
+                navigateTo(r, false);
+            }
+        });
+
+        // =========================================================================
+        // 5. 玩家命名與右上角常駐更名機制（含左上角固定「取消取名」按鈕）
+        // =========================================================================
+        function openNamingModal(targetRoute) {
+            state.pendingRouteAfterNaming = targetRoute;
+            state.isRenaming = false;
+            document.getElementById('naming-modal-title').textContent = '請輸入您的玩家名稱';
+            document.getElementById('naming-modal-desc').textContent = '命名完成後即可加入遊戲，隨時可點擊右上角名字更改。';
+            document.getElementById('input-player-name').value = state.playerName || '';
+            document.getElementById('naming-error-msg').classList.add('hidden');
+            document.getElementById('btn-close-rename').classList.add('hidden');
+            document.getElementById('modal-naming').classList.remove('hidden');
+            // 顯示畫面最左上角「取消取名」按鈕
+            document.getElementById('btn-cancel-naming').classList.remove('hidden');
+            setTimeout(() => document.getElementById('input-player-name').focus(), 80);
+        }
+
+        window.openRenameModal = function() {
+            state.isRenaming = true;
+            document.getElementById('naming-modal-title').textContent = '更改玩家名稱';
+            document.getElementById('naming-modal-desc').textContent = '修改後將立即同步至排行榜與觀戰畫面。';
+            document.getElementById('input-player-name').value = state.playerName || '';
+            document.getElementById('naming-error-msg').classList.add('hidden');
+            document.getElementById('btn-close-rename').classList.remove('hidden');
+            document.getElementById('btn-cancel-naming').classList.add('hidden');
+            document.getElementById('modal-naming').classList.remove('hidden');
+            setTimeout(() => document.getElementById('input-player-name').focus(), 80);
+        };
+
+        function hideNamingModal() {
+            document.getElementById('modal-naming').classList.add('hidden');
+            document.getElementById('btn-cancel-naming').classList.add('hidden');
+        }
+
+        window.closeRenameModal = function() {
+            hideNamingModal();
+        };
+
+        window.cancelNamingFlow = function() {
+            hideNamingModal();
+            showToast('已取消取名，返回首頁', 'info');
+            navigateTo('home');
+        };
+
+        window.confirmPlayerName = async function() {
+            const input = document.getElementById('input-player-name');
+            const errEl = document.getElementById('naming-error-msg');
+            const name = input.value.trim();
+
+            if (!name) {
+                errEl.textContent = '請輸入至少 1 個字元的玩家名稱';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            state.playerName = name;
+            updateHeaderPlayerBadge();
+            hideNamingModal();
+
+            if (state.isRenaming) {
+                showToast(`已更名為「${name}」`, 'success');
+                await syncMyNameToFirebase();
+            } else {
+                showToast(`歡迎加入，${name}！`, 'success');
+                if (state.pendingRouteAfterNaming === 'solo') {
+                    renderSoloConfig();
+                } else if (state.pendingRouteAfterNaming === 'multiplayer') {
+                    await joinMultiplayerRoom();
+                }
+            }
+        };
+
+        function updateHeaderPlayerBadge() {
+            const container = document.getElementById('player-name-badge-container');
+            const nameEl = document.getElementById('header-player-name');
+            if (state.playerName) {
+                nameEl.textContent = state.playerName;
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 6. 單人練習模式 (#solo)
+        // =========================================================================
+        function renderSoloConfig() {
+            document.getElementById('solo-config-seconds').textContent = state.settings.timerSeconds;
+        }
+
+        window.startSoloGame = function() {
+            clearInterval(state.solo.timerInterval);
+            state.solo.playing = true;
+            state.solo.questions = shuffleArray(QUESTION_BANK).slice(0, 10);
+            state.solo.currentIndex = 0;
+            state.solo.score = 0;
+            state.solo.history = [];
+            state.solo.locked = false;
+
+            document.getElementById('solo-ready-panel').classList.add('hidden');
+            document.getElementById('solo-result-panel').classList.add('hidden');
+            document.getElementById('solo-play-panel').classList.remove('hidden');
+
+            loadSoloQuestion();
+        };
+
+        function loadSoloQuestion() {
+            if (state.solo.currentIndex >= 10) {
+                finishSoloGame();
+                return;
+            }
+            const q = state.solo.questions[state.solo.currentIndex];
+            state.solo.locked = false;
+            document.getElementById('solo-q-progress').textContent = `第 ${state.solo.currentIndex + 1} / 10 題`;
+            document.getElementById('solo-word-display').textContent = q.word;
+            updateScoreElement(document.getElementById('solo-score-display'), state.solo.score);
+
+            const fb = document.getElementById('solo-feedback-badge');
+            fb.classList.add('hidden');
+            document.getElementById('solo-btn-yes').disabled = false;
+            document.getElementById('solo-btn-no').disabled = false;
+
+            // 每次切題重新倒數
+            startSoloTimer();
+        }
+
+        function startSoloTimer() {
+            clearInterval(state.solo.timerInterval);
+            const total = state.settings.timerSeconds;
+            state.solo.timeLeft = total;
+            updateTimerUI('solo', total, total);
+
+            const startTs = Date.now();
+            state.solo.timerInterval = setInterval(() => {
+                const elapsed = (Date.now() - startTs) / 1000;
+                const remain = Math.max(0, total - elapsed);
+                state.solo.timeLeft = remain;
+                updateTimerUI('solo', remain, total);
+
+                if (remain <= 0) {
+                    clearInterval(state.solo.timerInterval);
+                    if (!state.solo.locked) {
+                        handleSoloResult('timeout', null);
+                    }
+                }
+            }, 80);
+        }
+
+        window.submitSoloAnswer = function(userChoice) {
+            if (state.solo.locked) return;
+            clearInterval(state.solo.timerInterval);
+            const q = state.solo.questions[state.solo.currentIndex];
+            const isCorrect = (userChoice === q.isKeyword);
+            handleSoloResult(isCorrect ? 'correct' : 'wrong', userChoice);
+        };
+
+        function handleSoloResult(result, userChoice) {
+            state.solo.locked = true;
+            document.getElementById('solo-btn-yes').disabled = true;
+            document.getElementById('solo-btn-no').disabled = true;
+
+            const q = state.solo.questions[state.solo.currentIndex];
+            let delta = 0;
+            const fb = document.getElementById('solo-feedback-badge');
+            fb.classList.remove('hidden', 'bg-emerald-500/20', 'text-emerald-300', 'bg-rose-500/20', 'text-rose-300', 'bg-amber-500/20', 'text-amber-300');
+
+            if (result === 'correct') {
+                delta = 1;
+                fb.classList.add('bg-emerald-500/20', 'text-emerald-300');
+                fb.textContent = '✓ 答對了！ +1 分';
+            } else if (result === 'wrong') {
+                delta = -1;
+                fb.classList.add('bg-rose-500/20', 'text-rose-300');
+                fb.textContent = `✗ 答錯了！ -1 分（正確答案：${q.isKeyword ? '是' : '否'}）`;
+            } else {
+                delta = 0;
+                fb.classList.add('bg-amber-500/20', 'text-amber-300');
+                fb.textContent = `⏱ 時間到未作答！ 0 分（正確答案：${q.isKeyword ? '是' : '否'}）`;
+            }
+
+            state.solo.score += delta;
+            state.solo.history.push({ word: q.word, isKeyword: q.isKeyword, userChoice, result, delta });
+            updateScoreElement(document.getElementById('solo-score-display'), state.solo.score);
+
+            setTimeout(() => {
+                state.solo.currentIndex++;
+                loadSoloQuestion();
+            }, 850);
+        }
+
+        function finishSoloGame() {
+            clearInterval(state.solo.timerInterval);
+            state.solo.playing = false;
+            document.getElementById('solo-play-panel').classList.add('hidden');
+            document.getElementById('solo-result-panel').classList.remove('hidden');
+
+            const correctCount = state.solo.history.filter(h => h.result === 'correct').length;
+            const acc = Math.round((correctCount / 10) * 100);
+
+            updateScoreElement(document.getElementById('solo-final-score'), state.solo.score);
+            document.getElementById('solo-final-correct').textContent = `${correctCount}/10`;
+            document.getElementById('solo-final-accuracy').textContent = `${acc}%`;
+
+            const listEl = document.getElementById('solo-history-list');
+            listEl.innerHTML = state.solo.history.map((h, idx) => {
+                const badge = h.result === 'correct'
+                    ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-bold">+1 正確</span>'
+                    : h.result === 'wrong'
+                        ? '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-xs font-bold">-1 錯誤</span>'
+                        : '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-xs font-bold">0 超時</span>';
+                return `
+                    <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-sm">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-mono text-slate-500">#${idx + 1}</span>
+                            <span class="font-mono font-bold text-cyan-300">${h.word}</span>
+                            <span class="text-xs text-slate-400">(${h.isKeyword ? '是關鍵字' : '非關鍵字'})</span>
+                        </div>
+                        ${badge}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateTimerUI(prefix, remain, total) {
+            const textEl = document.getElementById(`${prefix}-timer-text`);
+            const barEl = document.getElementById(`${prefix}-timer-bar`);
+            if (textEl) textEl.textContent = `${remain.toFixed(1)}s`;
+            if (barEl) {
+                const pct = Math.max(0, Math.min(100, (remain / total) * 100));
+                barEl.style.width = `${pct}%`;
+                if (pct < 30) {
+                    barEl.className = 'h-full bg-gradient-to-r from-rose-500 to-red-600 transition-all duration-100';
+                } else {
+                    barEl.className = 'h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-100';
+                }
+            }
+        }
+
+        function updateScoreElement(el, score) {
+            if (!el) return;
+            el.textContent = score;
+            el.classList.remove('text-white', 'text-emerald-400', 'text-rose-400');
+            if (score < 0) el.classList.add('text-rose-400');
+            else if (score > 0) el.classList.add('text-emerald-400');
+            else el.classList.add('text-white');
+        }
+
+        // =========================================================================
+        // 7. Firebase 即時同步引擎（Settings、PK Room、Participants）
+        // =========================================================================
+        function getSettingsDocRef() {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'config', 'game_settings');
+        }
+        function getPkRoomDocRef() {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', 'pk_room_main');
+        }
+        function getParticipantsColRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'pk_participants');
+        }
+        function getParticipantDocRef(uid) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'pk_participants', uid);
+        }
+
+        async function initFirebase() {
+            const dot = document.getElementById('sync-status-dot');
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    throw new Error('No Firebase config provided, running in local fallback mode');
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // RULE 3: Auth Before Queries
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                firebaseReady = true;
+                dot.classList.remove('bg-amber-400', 'animate-pulse');
+                dot.classList.add('bg-emerald-400');
+                dot.title = '已連線至雲端即時同步';
+
+                setupRealtimeListeners();
+            } catch (err) {
+                console.warn('Firebase fallback:', err.message);
+                currentUser = { uid: 'local-' + Math.random().toString(36).slice(2, 10) };
+                firebaseReady = false;
+                dot.classList.remove('bg-amber-400', 'animate-pulse');
+                dot.classList.add('bg-cyan-400');
+                dot.title = '單機展示模式';
+            }
+        }
+
+        function setupRealtimeListeners() {
+            if (!firebaseReady || !currentUser) return;
+
+            // 1. 監聽系統設定
+            onSnapshot(getSettingsDocRef(), (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    state.settings.timerSeconds = Number(data.timerSeconds) || 10;
+                    state.settings.adminPassword = data.adminPassword || 'admin123';
+                    state.settings.customBaseUrl = data.customBaseUrl || '';
+                }
+                syncSettingsToUI();
+            }, (err) => console.error('Settings snapshot error:', err));
+
+            // 2. 監聽單一全域 PK 房間 (pk_room_main)
+            onSnapshot(getPkRoomDocRef(), (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    state.pkRoom = {
+                        status: data.status || 'waiting',
+                        roundId: data.roundId || 0,
+                        questions: Array.isArray(data.questions) ? data.questions : [],
+                        timerSeconds: Number(data.timerSeconds) || state.settings.timerSeconds
+                    };
+                }
+                onRoomOrParticipantsUpdated();
+            }, (err) => console.error('PK Room snapshot error:', err));
+
+            // 3. 監聽所有參與者（選手與觀戰者）
+            onSnapshot(getParticipantsColRef(), (snap) => {
+                const map = {};
+                snap.forEach(d => {
+                    map[d.id] = d.data();
+                });
+                state.participants = map;
+                onRoomOrParticipantsUpdated();
+            }, (err) => console.error('Participants snapshot error:', err));
+        }
+
+        function syncSettingsToUI() {
+            document.getElementById('home-timer-display').textContent = state.settings.timerSeconds;
+            document.getElementById('solo-config-seconds').textContent = state.settings.timerSeconds;
+            document.getElementById('mp-wait-seconds').textContent = state.settings.timerSeconds;
+            const adminTimerInput = document.getElementById('admin-timer-input');
+            if (adminTimerInput) adminTimerInput.value = state.settings.timerSeconds;
+            const adminBaseInput = document.getElementById('admin-baseurl-input');
+            if (adminBaseInput && document.activeElement !== adminBaseInput) {
+                adminBaseInput.value = state.settings.customBaseUrl || '';
+            }
+            if (state.currentView === 'home') {
+                generateAllQRCodes();
+            }
+        }
+
+        // =========================================================================
+        // 8. 多人 PK 競賽邏輯 (#multiplayer)
+        // =========================================================================
+        async function joinMultiplayerRoom() {
+            if (!currentUser || !state.playerName) return;
+            const uid = currentUser.uid;
+            const existing = state.participants[uid];
+
+            if (existing) {
+                // 已在房間內，僅更新名稱
+                if (existing.name !== state.playerName) {
+                    await syncMyNameToFirebase();
+                }
+                onRoomOrParticipantsUpdated();
+                return;
+            }
+
+            // 計算目前空缺的參賽席次 (1~4)
+            const usedSeats = new Set(
+                Object.values(state.participants)
+                    .filter(p => p.role === 'player' && p.seat)
+                    .map(p => p.seat)
+            );
+            let assignedSeat = null;
+            for (let s = 1; s <= 4; s++) {
+                if (!usedSeats.has(s)) {
+                    assignedSeat = s;
+                    break;
+                }
+            }
+
+            const role = assignedSeat ? 'player' : 'spectator';
+            const participantData = {
+                uid,
+                name: state.playerName,
+                role,
+                seat: assignedSeat,
+                score: 0,
+                currentIndex: 0,
+                currentWord: '',
+                lastResult: '',
+                history: [],
+                finished: false,
+                joinedAt: Date.now()
+            };
+
+            state.participants[uid] = participantData;
+            if (firebaseReady) {
+                try {
+                    await setDoc(getParticipantDocRef(uid), participantData);
+                } catch (e) {
+                    console.error('Join room error:', e);
+                }
+            }
+            if (role === 'spectator') {
+                showToast('參賽席次已滿 4 人，已自動為您切換為觀戰者模式', 'info');
+            }
+            onRoomOrParticipantsUpdated();
+        }
+
+        async function syncMyNameToFirebase() {
+            if (!currentUser || !state.playerName) return;
+            const uid = currentUser.uid;
+            if (state.participants[uid]) {
+                state.participants[uid].name = state.playerName;
+                if (firebaseReady) {
+                    try {
+                        await updateDoc(getParticipantDocRef(uid), { name: state.playerName });
+                    } catch (e) {
+                        console.error('Rename sync error:', e);
+                    }
+                }
+                onRoomOrParticipantsUpdated();
+            }
+        }
+
+        function getSortedPlayers() {
+            return Object.values(state.participants)
+                .filter(p => p.role === 'player')
+                .sort((a, b) => {
+                    if (b.score !== a.score) return b.score - a.score;
+                    return (a.name || '').localeCompare(b.name || '', 'zh-Hant');
+                });
+        }
+
+        function onRoomOrParticipantsUpdated() {
+            // 更新首頁房間狀態
+            const homeStatus = document.getElementById('home-room-status');
+            if (homeStatus) {
+                const statusMap = { waiting: '等待加入', playing: 'PK 競賽進行中', finished: '本場已結束' };
+                homeStatus.textContent = statusMap[state.pkRoom.status] || '等待加入';
+            }
+
+            renderMultiplayerView();
+            if (state.currentView === 'admin') {
+                renderAdminView();
+            }
+            if (state.currentView === 'guide' && state.guide.tab === 'current') {
+                renderGuideCards();
+            }
+        }
+
+        function renderMultiplayerView() {
+            const players = getSortedPlayers();
+            const spectators = Object.values(state.participants).filter(p => p.role === 'spectator');
+
+            // 1. 左側即時排行榜
+            const lbEl = document.getElementById('mp-leaderboard-list');
+            document.getElementById('mp-player-count').textContent = `${players.length}/4`;
+            document.getElementById('mp-spectator-count').textContent = spectators.length;
+            const badgeMap = { waiting: '等待開賽', playing: '競賽進行中', finished: '競賽已結束' };
+            document.getElementById('mp-room-badge').textContent = badgeMap[state.pkRoom.status] || '等待開賽';
+
+            if (players.length === 0) {
+                lbEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">尚無參賽選手加入</p>';
+            } else {
+                lbEl.innerHTML = players.map((p, idx) => {
+                    const isMe = currentUser && p.uid === currentUser.uid;
+                    const scoreClass = p.score < 0 ? 'text-rose-400' : p.score > 0 ? 'text-emerald-400' : 'text-white';
+                    const rankIcons = ['🥇', '🥈', '🥉', '4'];
+                    return `
+                        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl ${isMe ? 'bg-cyan-950/60 border border-cyan-500/50' : 'bg-slate-900/80 border border-slate-800'}">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-6 text-center font-mono font-bold text-sm">${rankIcons[idx] || (idx + 1)}</span>
+                                <div class="min-w-0">
+                                    <div class="text-sm font-bold text-white truncate">${escapeHtml(p.name)} ${isMe ? '<span class="text-[10px] text-cyan-300">(我)</span>' : ''}</div>
+                                    <div class="text-[11px] text-slate-400 font-mono">席次 ${p.seat || '-'} • 進度 ${Math.min(p.currentIndex || 0, 10)}/10</div>
+                                </div>
+                            </div>
+                            <div class="text-xl font-mono font-black ${scoreClass}">${p.score}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            if (state.currentView !== 'multiplayer' || !currentUser) return;
+
+            const me = state.participants[currentUser.uid];
+            const specBanner = document.getElementById('mp-spectator-banner');
+            const waitPanel = document.getElementById('mp-player-waiting');
+            const playPanel = document.getElementById('mp-player-playing');
+            const finPanel = document.getElementById('mp-player-finished');
+            const specGridBox = document.getElementById('mp-spectator-grid-container');
+
+            [specBanner, waitPanel, playPanel, finPanel, specGridBox].forEach(el => el.classList.add('hidden'));
+
+            if (!me) return;
+
+            // 若目前為觀戰者（包含被管理者拉入觀戰）
+            if (me.role === 'spectator') {
+                clearInterval(state.mpLocal.timerInterval);
+                specBanner.classList.remove('hidden');
+                specGridBox.classList.remove('hidden');
+                render4GridMonitors('mp-spectator-4grid');
+                return;
+            }
+
+            // 參賽選手視角
+            if (state.pkRoom.status === 'waiting') {
+                clearInterval(state.mpLocal.timerInterval);
+                state.mpLocal.activeRoundId = null;
+                waitPanel.classList.remove('hidden');
+            } else if (state.pkRoom.status === 'finished' || me.finished || (me.currentIndex >= 10 && state.pkRoom.questions.length === 10)) {
+                clearInterval(state.mpLocal.timerInterval);
+                finPanel.classList.remove('hidden');
+                updateScoreElement(document.getElementById('mp-final-score'), me.score);
+            } else if (state.pkRoom.status === 'playing') {
+                playPanel.classList.remove('hidden');
+                // 若是新一輪開賽，初始化本地作答計時器
+                if (state.mpLocal.activeRoundId !== state.pkRoom.roundId) {
+                    state.mpLocal.activeRoundId = state.pkRoom.roundId;
+                    loadMpQuestion();
+                }
+            }
+        }
+
+        function loadMpQuestion() {
+            const me = state.participants[currentUser.uid];
+            if (!me || me.role !== 'player' || state.pkRoom.status !== 'playing') return;
+
+            const idx = me.currentIndex || 0;
+            if (idx >= state.pkRoom.questions.length) {
+                finishMpForMe();
+                return;
+            }
+
+            const word = state.pkRoom.questions[idx];
+            state.mpLocal.locked = false;
+
+            document.getElementById('mp-q-progress').textContent = `第 ${idx + 1} / 10 題`;
+            document.getElementById('mp-word-display').textContent = word;
+            updateScoreElement(document.getElementById('mp-my-score'), me.score);
+
+            const fb = document.getElementById('mp-feedback-badge');
+            fb.classList.add('hidden');
+            document.getElementById('mp-btn-yes').disabled = false;
+            document.getElementById('mp-btn-no').disabled = false;
+
+            // 同步目前作答單字到 Firebase 供 1:4 監控畫面顯示
+            if (firebaseReady) {
+                updateDoc(getParticipantDocRef(currentUser.uid), { currentWord: word }).catch(() => {});
+            } else {
+                me.currentWord = word;
+            }
+
+            startMpTimer();
+        }
+
+        function startMpTimer() {
+            clearInterval(state.mpLocal.timerInterval);
+            const total = state.pkRoom.timerSeconds || state.settings.timerSeconds || 10;
+            state.mpLocal.timeLeft = total;
+            updateTimerUI('mp', total, total);
+
+            const startTs = Date.now();
+            state.mpLocal.timerInterval = setInterval(() => {
+                const elapsed = (Date.now() - startTs) / 1000;
+                const remain = Math.max(0, total - elapsed);
+                state.mpLocal.timeLeft = remain;
+                updateTimerUI('mp', remain, total);
+
+                if (remain <= 0) {
+                    clearInterval(state.mpLocal.timerInterval);
+                    if (!state.mpLocal.locked) {
+                        handleMpResult('timeout');
+                    }
+                }
+            }, 80);
+        }
+
+        window.submitMpAnswer = function(userChoice) {
+            if (state.mpLocal.locked) return;
+            clearInterval(state.mpLocal.timerInterval);
+            const me = state.participants[currentUser.uid];
+            if (!me) return;
+            const word = state.pkRoom.questions[me.currentIndex || 0];
+            const q = getQuestionByWord(word);
+            const isCorrect = (userChoice === q.isKeyword);
+            handleMpResult(isCorrect ? 'correct' : 'wrong');
+        };
+
+        async function handleMpResult(result) {
+            state.mpLocal.locked = true;
+            document.getElementById('mp-btn-yes').disabled = true;
+            document.getElementById('mp-btn-no').disabled = true;
+
+            const me = state.participants[currentUser.uid];
+            if (!me) return;
+            const idx = me.currentIndex || 0;
+            const word = state.pkRoom.questions[idx];
+            const q = getQuestionByWord(word);
+
+            let delta = 0;
+            const fb = document.getElementById('mp-feedback-badge');
+            fb.classList.remove('hidden', 'bg-emerald-500/20', 'text-emerald-300', 'bg-rose-500/20', 'text-rose-300', 'bg-amber-500/20', 'text-amber-300');
+
+            if (result === 'correct') {
+                delta = 1;
+                fb.classList.add('bg-emerald-500/20', 'text-emerald-300');
+                fb.textContent = '✓ 答對！ +1 分';
+            } else if (result === 'wrong') {
+                delta = -1;
+                fb.classList.add('bg-rose-500/20', 'text-rose-300');
+                fb.textContent = `✗ 答錯！ -1 分（答案：${q.isKeyword ? '是' : '否'}）`;
+            } else {
+                delta = 0;
+                fb.classList.add('bg-amber-500/20', 'text-amber-300');
+                fb.textContent = `⏱ 超時！ 0 分（答案：${q.isKeyword ? '是' : '否'}）`;
+            }
+
+            const newScore = (me.score || 0) + delta;
+            const newHistory = [...(me.history || []), result];
+            const nextIndex = idx + 1;
+            const isFinished = nextIndex >= 10;
+
+            me.score = newScore;
+            me.history = newHistory;
+            me.currentIndex = nextIndex;
+            me.lastResult = result;
+            me.finished = isFinished;
+            updateScoreElement(document.getElementById('mp-my-score'), newScore);
+
+            if (firebaseReady) {
+                try {
+                    await updateDoc(getParticipantDocRef(currentUser.uid), {
+                        score: newScore,
+                        history: newHistory,
+                        currentIndex: nextIndex,
+                        lastResult: result,
+                        finished: isFinished
+                    });
+                } catch (e) {
+                    console.error('Update score error:', e);
+                }
+            }
+
+            setTimeout(() => {
+                if (state.pkRoom.status === 'playing' && me.role === 'player') {
+                    if (isFinished) {
+                        finishMpForMe();
+                    } else {
+                        loadMpQuestion();
+                    }
+                }
+            }, 800);
+        }
+
+        function finishMpForMe() {
+            clearInterval(state.mpLocal.timerInterval);
+            renderMultiplayerView();
+        }
+
+        // =========================================================================
+        // 9. 4 格即時選手監控畫面（管理者 1:4 與觀戰者共用）
+        // =========================================================================
+        function render4GridMonitors(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            const seatMap = {};
+            Object.values(state.participants).forEach(p => {
+                if (p.role === 'player' && p.seat >= 1 && p.seat <= 4) {
+                    seatMap[p.seat] = p;
+                }
+            });
+
+            let html = '';
+            for (let seat = 1; seat <= 4; seat++) {
+                const p = seatMap[seat];
+                if (!p) {
+                    html += `
+                        <div class="glass-panel rounded-3xl p-5 min-h-[210px] flex flex-col items-center justify-center border-dashed border-slate-700 text-center">
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-500 text-xs font-mono mb-2">席次 ${seat}</span>
+                            <p class="text-sm text-slate-500 font-semibold">等待選手加入...</p>
+                        </div>
+                    `;
+                } else {
+                    const scoreClass = p.score < 0 ? 'text-rose-400' : p.score > 0 ? 'text-emerald-400' : 'text-white';
+                    const progress = Math.min(p.currentIndex || 0, 10);
+                    const lastBadge = p.lastResult === 'correct'
+                        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">上題：正確 +1</span>'
+                        : p.lastResult === 'wrong'
+                            ? '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[11px] font-bold">上題：錯誤 -1</span>'
+                            : p.lastResult === 'timeout'
+                                ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold">上題：超時 0</span>'
+                                : '<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[11px]">準備中</span>';
+
+                    // 10 題作答圓點指示器
+                    const hist = p.history || [];
+                    let dotsHtml = '';
+                    for (let i = 0; i < 10; i++) {
+                        const r = hist[i];
+                        const dotColor = r === 'correct' ? 'bg-emerald-400' : r === 'wrong' ? 'bg-rose-500' : r === 'timeout' ? 'bg-slate-500' : 'bg-slate-800 border border-slate-700';
+                        dotsHtml += `<span class="w-3 h-3 rounded-full ${dotColor}" title="第 ${i + 1} 題"></span>`;
+                    }
+
+                    html += `
+                        <div class="glass-card rounded-3xl p-5 min-h-[210px] flex flex-col justify-between border-cyan-500/25">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 text-[11px] font-mono font-bold">席次 ${seat}</span>
+                                    <h4 class="text-lg font-black text-white mt-1 truncate max-w-[160px]">${escapeHtml(p.name)}</h4>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-[11px] text-slate-400">即時分數</div>
+                                    <div class="text-3xl font-mono font-black ${scoreClass}">${p.score}</div>
+                                </div>
+                            </div>
+
+                            <div class="my-3 px-4 py-3 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between">
+                                <div>
+                                    <div class="text-[10px] text-slate-500 uppercase">目前題目 (${progress}/10)</div>
+                                    <div class="font-mono font-extrabold text-xl text-cyan-300">${p.finished ? '已完賽' : (p.currentWord || '等待開賽')}</div>
+                                </div>
+                                ${lastBadge}
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] text-slate-400">作答紀錄</span>
+                                <div class="flex items-center gap-1.5">${dotsHtml}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            container.innerHTML = html;
+        }
+
+        // =========================================================================
+        // 10. 管理者後台驗證、設定與 1:4 調度控制 (#admin)
+        // =========================================================================
+        window.openAdminGate = function() {
+            if (state.isAdminAuthenticated) {
+                navigateTo('admin');
+                return;
+            }
+            document.getElementById('input-admin-password').value = '';
+            document.getElementById('admin-auth-error').classList.add('hidden');
+            document.getElementById('modal-admin-auth').classList.remove('hidden');
+            setTimeout(() => document.getElementById('input-admin-password').focus(), 80);
+        };
+
+        window.closeAdminAuthModal = function() {
+            document.getElementById('modal-admin-auth').classList.add('hidden');
+        };
+
+        window.verifyAdminPassword = function() {
+            const val = document.getElementById('input-admin-password').value;
+            if (val === state.settings.adminPassword) {
+                state.isAdminAuthenticated = true;
+                closeAdminAuthModal();
+                showToast('管理者驗證成功', 'success');
+                navigateTo('admin');
+            } else {
+                document.getElementById('admin-auth-error').classList.remove('hidden');
+            }
+        };
+
+        window.quickSetTimer = function(sec) {
+            document.getElementById('admin-timer-input').value = sec;
+            saveAdminTimer();
+        };
+
+        window.saveAdminTimer = async function() {
+            const sec = Math.max(3, Math.min(60, parseInt(document.getElementById('admin-timer-input').value, 10) || 10));
+            state.settings.timerSeconds = sec;
+            if (firebaseReady) {
+                await setDoc(getSettingsDocRef(), state.settings, { merge: true });
+            }
+            syncSettingsToUI();
+            showToast(`已將每題倒數時間設為 ${sec} 秒`, 'success');
+        };
+
+        window.saveAdminBaseUrl = async function() {
+            const url = document.getElementById('admin-baseurl-input').value.trim();
+            state.settings.customBaseUrl = url;
+            if (firebaseReady) {
+                await setDoc(getSettingsDocRef(), state.settings, { merge: true });
+            }
+            generateAllQRCodes();
+            showToast('已更新公開 QR Code 網域設定', 'success');
+        };
+
+        window.saveAdminPassword = async function() {
+            const newPass = document.getElementById('admin-newpass-input').value.trim();
+            if (newPass.length < 4) {
+                showToast('新密碼長度至少需 4 碼', 'warn');
+                return;
+            }
+            state.settings.adminPassword = newPass;
+            if (firebaseReady) {
+                await setDoc(getSettingsDocRef(), state.settings, { merge: true });
+            }
+            document.getElementById('admin-newpass-input').value = '';
+            showToast('管理者密碼已更新', 'success');
+        };
+
+        window.adminStartPkGame = async function() {
+            const players = getSortedPlayers();
+            if (players.length === 0) {
+                showToast('目前尚無參賽選手加入，請先讓至少 1 名玩家加入', 'warn');
+                return;
+            }
+
+            // 統一隨機產生 10 題
+            const selectedWords = shuffleArray(QUESTION_BANK).slice(0, 10).map(q => q.word);
+            const newRoundId = Date.now();
+            const roomData = {
+                status: 'playing',
+                roundId: newRoundId,
+                questions: selectedWords,
+                timerSeconds: state.settings.timerSeconds
+            };
+
+            state.pkRoom = roomData;
+            if (firebaseReady) {
+                await setDoc(getPkRoomDocRef(), roomData);
+                // 重置所有參賽者分數與進度
+                for (const p of players) {
+                    await updateDoc(getParticipantDocRef(p.uid), {
+                        score: 0,
+                        currentIndex: 0,
+                        currentWord: selectedWords[0],
+                        lastResult: '',
+                        history: [],
+                        finished: false
+                    });
+                }
+            } else {
+                players.forEach(p => {
+                    p.score = 0; p.currentIndex = 0; p.currentWord = selectedWords[0];
+                    p.lastResult = ''; p.history = []; p.finished = false;
+                });
+            }
+
+            showToast(`PK 競賽已開始！（共 ${players.length} 名選手，統一 10 題）`, 'success');
+            onRoomOrParticipantsUpdated();
+        };
+
+        window.adminEndPkGame = async function() {
+            state.pkRoom.status = 'finished';
+            if (firebaseReady) {
+                await setDoc(getPkRoomDocRef(), { status: 'finished' }, { merge: true });
+            }
+            showToast('已結束本場 PK 競賽', 'info');
+            onRoomOrParticipantsUpdated();
+        };
+
+        window.adminResetRoom = async function() {
+            state.pkRoom = {
+                status: 'waiting',
+                roundId: 0,
+                questions: [],
+                timerSeconds: state.settings.timerSeconds
+            };
+            if (firebaseReady) {
+                await setDoc(getPkRoomDocRef(), state.pkRoom);
+                const snap = await getDocs(getParticipantsColRef());
+                for (const d of snap.docs) {
+                    await deleteDoc(d.ref);
+                }
+            }
+            state.participants = {};
+            showToast('已重置 PK 房間並清空所有參賽紀錄', 'info');
+            onRoomOrParticipantsUpdated();
+        };
+
+        // 管理者調度：拉入觀戰 / 設為參賽者 / 移出房間
+        window.adminPullToSpectator = async function(uid) {
+            const p = state.participants[uid];
+            if (!p) return;
+            p.role = 'spectator';
+            p.seat = null;
+            if (firebaseReady) {
+                await updateDoc(getParticipantDocRef(uid), { role: 'spectator', seat: null });
+            }
+            showToast(`已將「${p.name}」拉入觀戰畫面`, 'info');
+            onRoomOrParticipantsUpdated();
+        };
+
+        window.adminSetAsPlayer = async function(uid) {
+            const p = state.participants[uid];
+            if (!p) return;
+            const usedSeats = new Set(
+                Object.values(state.participants)
+                    .filter(x => x.role === 'player' && x.seat)
+                    .map(x => x.seat)
+            );
+            let freeSeat = null;
+            for (let s = 1; s <= 4; s++) {
+                if (!usedSeats.has(s)) { freeSeat = s; break; }
+            }
+            if (!freeSeat) {
+                showToast('參賽席次已滿 4 人，請先將其他選手拉入觀戰', 'warn');
+                return;
+            }
+            p.role = 'player';
+            p.seat = freeSeat;
+            if (firebaseReady) {
+                await updateDoc(getParticipantDocRef(uid), { role: 'player', seat: freeSeat });
+            }
+            showToast(`已將「${p.name}」設為席次 ${freeSeat} 參賽者`, 'success');
+            onRoomOrParticipantsUpdated();
+        };
+
+        window.adminKickUser = async function(uid) {
+            const p = state.participants[uid];
+            if (!p) return;
+            delete state.participants[uid];
+            if (firebaseReady) {
+                await deleteDoc(getParticipantDocRef(uid));
+            }
+            showToast(`已將「${p.name}」移出房間`, 'info');
+            onRoomOrParticipantsUpdated();
+        };
+
+        function renderAdminView() {
+            // 1. 左側即時排行榜
+            const players = getSortedPlayers();
+            const lbEl = document.getElementById('admin-leaderboard-list');
+            if (players.length === 0) {
+                lbEl.innerHTML = '<p class="text-xs text-slate-500">尚無參賽者</p>';
+            } else {
+                lbEl.innerHTML = players.map((p, idx) => {
+                    const scoreClass = p.score < 0 ? 'text-rose-400' : p.score > 0 ? 'text-emerald-400' : 'text-white';
+                    return `
+                        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs">
+                            <span class="font-bold text-slate-200 truncate">#${idx + 1} ${escapeHtml(p.name)}</span>
+                            <span class="font-mono font-black ${scoreClass}">${p.score}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 2. 左側連線人員調度列表
+            const allUsers = Object.values(state.participants).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+            const usersEl = document.getElementById('admin-users-list');
+            if (allUsers.length === 0) {
+                usersEl.innerHTML = '<p class="text-xs text-slate-500">目前無人連線</p>';
+            } else {
+                usersEl.innerHTML = allUsers.map(u => {
+                    const isPlayer = u.role === 'player';
+                    return `
+                        <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-xs font-bold text-white truncate">${escapeHtml(u.name)}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isPlayer ? 'bg-emerald-500/20 text-emerald-300' : 'bg-indigo-500/20 text-indigo-300'}">
+                                    ${isPlayer ? `選手#${u.seat}` : '觀戰者'}
+                                </span>
+                            </div>
+                            <div class="flex gap-1.5">
+                                ${isPlayer
+                                    ? `<button onclick="adminPullToSpectator('${u.uid}')" class="flex-1 py-1 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white text-[11px] font-bold">拉入觀戰</button>`
+                                    : `<button onclick="adminSetAsPlayer('${u.uid}')" class="flex-1 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-[11px] font-bold">設為參賽者</button>`
+                                }
+                                <button onclick="adminKickUser('${u.uid}')" class="px-2 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-700 text-rose-200 text-[11px] font-bold">移出</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 3. 右側 4 格獨立監控視窗
+            render4GridMonitors('admin-4grid-monitors');
+        }
+
+        // =========================================================================
+        // 11. 閱讀導覽與 50 題詳解 (#guide)
+        // =========================================================================
+        window.openCurrentExamGuide = function(source) {
+            state.guide.source = source;
+            state.guide.tab = 'current';
+            navigateTo('guide');
+            switchGuideTab('current');
+        };
+
+        window.switchGuideTab = function(tab) {
+            state.guide.tab = tab;
+            const btnCur = document.getElementById('tab-guide-current');
+            const btnAll = document.getElementById('tab-guide-all');
+            const filterBar = document.getElementById('guide-filter-bar');
+            const curInfo = document.getElementById('guide-current-info');
+
+            if (tab === 'current') {
+                btnCur.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-cyan-600 text-white';
+                btnAll.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white';
+                filterBar.classList.add('hidden');
+                curInfo.classList.remove('hidden');
+            } else {
+                btnAll.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-cyan-600 text-white';
+                btnCur.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white';
+                filterBar.classList.remove('hidden');
+                curInfo.classList.add('hidden');
+            }
+            renderGuideCards();
+        };
+
+        window.setGuideFilter = function(filter) {
+            state.guide.filter = filter;
+            document.querySelectorAll('.gfilter-btn').forEach(btn => {
+                const active = btn.dataset.gfilter === filter;
+                btn.className = `gfilter-btn px-3.5 py-2 rounded-xl text-xs font-bold ${active ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+            });
+            renderGuideCards();
+        };
+
+        window.renderGuideCards = function() {
+            const container = document.getElementById('guide-cards-container');
+            if (!container) return;
+
+            let list = [];
+            if (state.guide.tab === 'current') {
+                const infoEl = document.getElementById('guide-current-source-text');
+                if (state.guide.source === 'solo' && state.solo.questions.length > 0) {
+                    list = state.solo.questions;
+                    infoEl.textContent = '目前顯示：您最近一次「單人練習」所考的 10 道題目詳解';
+                } else if (state.pkRoom.questions && state.pkRoom.questions.length > 0) {
+                    list = state.pkRoom.questions.map(w => getQuestionByWord(w));
+                    infoEl.textContent = '目前顯示：本場「多人 PK 競賽」考場所出的 10 道統一題目詳解';
+                } else if (state.solo.questions.length > 0) {
+                    list = state.solo.questions;
+                    infoEl.textContent = '目前顯示：您最近一次「單人練習」所考的 10 道題目詳解';
+                } else {
+                    list = QUESTION_BANK.slice(0, 10);
+                    infoEl.textContent = '尚無進行中的考場紀錄，預設為您精選 10 道常見 C 語言題目詳解（可切換查看全部 50 題）';
+                }
+            } else {
+                const keyword = (document.getElementById('guide-search-input')?.value || '').trim().toLowerCase();
+                list = QUESTION_BANK.filter(q => {
+                    if (state.guide.filter === 'keyword' && !q.isKeyword) return false;
+                    if (state.guide.filter === 'non-keyword' && q.isKeyword) return false;
+                    if (keyword) {
+                        return q.word.toLowerCase().includes(keyword) ||
+                               q.category.toLowerCase().includes(keyword) ||
+                               q.explanation.toLowerCase().includes(keyword);
+                    }
+                    return true;
+                });
+            }
+
+            if (list.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center py-12 text-slate-400">找不到符合條件的題目。</div>';
+                return;
+            }
+
+            container.innerHTML = list.map((q, idx) => `
+                <article class="glass-card rounded-3xl p-6 space-y-4 border-slate-800 hover:border-cyan-500/30 transition-all">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-mono text-slate-500">#${idx + 1}</span>
+                            <h3 class="font-mono text-2xl font-extrabold text-cyan-300">${q.word}</h3>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${q.isKeyword ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}">
+                            ${q.isKeyword ? '✓ 是 C 語言關鍵字' : '✗ 非 C 語言關鍵字'}
+                        </span>
+                    </div>
+                    <div class="text-xs font-semibold text-indigo-300">分類：${q.category}</div>
+                    <div class="space-y-2 text-sm">
+                        <div>
+                            <span class="text-xs font-bold text-slate-400 block mb-0.5">詳細解析</span>
+                            <p class="text-slate-200 leading-relaxed">${q.explanation}</p>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold text-amber-300/90 block mb-0.5">實際使用情境</span>
+                            <p class="text-slate-300 leading-relaxed">${q.scenario}</p>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-cyan-400 block mb-1.5">C 語言程式碼範例</span>
+                        <pre class="code-block rounded-2xl p-3.5 text-xs font-mono text-cyan-100 overflow-x-auto leading-relaxed"><code>${escapeHtml(q.code)}</code></pre>
+                    </div>
+                </article>
+            `).join('');
+        };
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // =========================================================================
+        // 12. 啟動應用程式
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initFirebase();
+            generateAllQRCodes();
+            const initialRoute = parseRouteFromUrl();
+            navigateTo(initialRoute, false);
+        });
+    </script>
+</body>
+</html>
